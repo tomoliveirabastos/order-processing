@@ -1,0 +1,24 @@
+{
+  "name": "orderprocessor",
+  "version": "1.0.0",
+  "description": "ASP.NET Core API for creating and retrieving orders. The project uses PostgreSQL through Entity Framework Core and can run locally or with Docker Compose. It also includes an optional Node-RED integration for evaluating orders.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tomoliveirabastos/order-processing.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tomoliveirabastos/order-processing/issues"
+  },
+  "homepage": "https://github.com/tomoliveirabastos/order-processing#readme",
+  "dependencies": {
+    "node-red": "~5.0.10"
+  }
+}
