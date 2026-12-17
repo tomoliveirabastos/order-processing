@@ -20,7 +20,7 @@ To run with Docker Compose:
 
 To run the API directly:
 
-- .NET SDK 10
+- .NET SDK 10.0.405 (selected through `global.json`)
 - PostgreSQL
 
 ## Run with Docker Compose
