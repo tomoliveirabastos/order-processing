@@ -163,12 +163,26 @@ Example:
 curl http://localhost:5006/api/orders/1
 ```
 
+### Process an Order
+
+```http
+POST /api/orders/{id}/process
+```
+
+This calls Node-RED's `/evaluate-order` endpoint with the order ID and saves its decision (`Approved`, `Rejected`, or `RequiresApproval`) as the order status. The updated order is returned.
+
+```bash
+curl -X POST http://localhost:5006/api/orders/1/process
+```
+
 The main HTTP status codes are:
 
 - `201 Created`: order created
 - `200 OK`: order found
 - `400 Bad Request`: invalid data
 - `404 Not Found`: order does not exist
+- `409 Conflict`: order is not pending and cannot be processed again
+- `502 Bad Gateway`: Node-RED could not evaluate the order
 
 ## Node-RED
 

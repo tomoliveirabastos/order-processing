@@ -6,7 +6,8 @@ using OrderProcessor.Repositories;
 namespace OrderProcessor.Services;
 
 public sealed class OrderService(
-    OrderRepository repository)
+    OrderRepository repository,
+    IOrderDecisionClient orderDecisionClient)
 {
     public async Task<OrderResponse> CreateAsync(
         CreateOrderRequest request,
@@ -90,6 +91,35 @@ public sealed class OrderService(
     {
         var order = await repository.FindOrderAsync(orderId, cancellationToken)
             ?? throw new OrderNotFoundException(orderId);
+        return Map(order);
+    }
+
+    public async Task<OrderResponse> ProcessAsync(
+        int orderId,
+        CancellationToken cancellationToken)
+    {
+        var order = await repository.FindOrderAsync(orderId, cancellationToken)
+            ?? throw new OrderNotFoundException(orderId);
+
+        if (order.Status != OrderStatus.Pending)
+        {
+            throw new OrderCannotBeProcessedException(orderId, order.Status);
+        }
+
+        var decision = await orderDecisionClient.EvaluateAsync(
+            orderId,
+            cancellationToken);
+        var statusHandler = OrderStatusHandler.FromDecision(decision.ToString());
+
+        if (!statusHandler.CanTransitionFrom(order.Status))
+        {
+            throw new OrderCannotBeProcessedException(orderId, order.Status);
+        }
+
+        await repository.UpdateStatusAsync(
+            order,
+            statusHandler.Status,
+            cancellationToken);
         return Map(order);
     }
 

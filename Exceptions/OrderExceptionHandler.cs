@@ -17,12 +17,14 @@ public sealed class OrderExceptionHandler(ILogger<OrderExceptionHandler> logger)
             ValidationException => (StatusCodes.Status400BadRequest, "Invalid request"),
             JsonException => (StatusCodes.Status400BadRequest, "Invalid request"),
             OrderNotFoundException => (StatusCodes.Status404NotFound, "Order not found"),
+            OrderCannotBeProcessedException => (StatusCodes.Status409Conflict, "Order cannot be processed"),
+            NodeRedIntegrationException => (StatusCodes.Status502BadGateway, "Order evaluation failed"),
             OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested =>
                 (499, "Request cancelled"),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
         };
 
-        if (statusCode == StatusCodes.Status500InternalServerError)
+        if (statusCode >= StatusCodes.Status500InternalServerError)
         {
             logger.LogError(exception, "Unhandled exception while processing an order");
         }
@@ -35,9 +37,8 @@ public sealed class OrderExceptionHandler(ILogger<OrderExceptionHandler> logger)
                 Title = title,
                 Detail = statusCode switch
                 {
-                    StatusCodes.Status500InternalServerError =>
+                    >= StatusCodes.Status500InternalServerError =>
                         "An unexpected error occurred.",
-                    >= 500 => exception.Message,
                     _ => exception.Message
                 }
             },
