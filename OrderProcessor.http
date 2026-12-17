@@ -1,0 +1,49 @@
+@OrderProcessor_HostAddress = http://localhost:5006
+
+GET {{OrderProcessor_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{OrderProcessor_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customer": {
+    "name": "Customer",
+    "customerType": "Preferred"
+  },
+  "items": [
+    {
+      "productName": "product",
+      "quantity": 2,
+      "unitPrice": 5000.50
+    },
+    {
+      "productName": "product",
+      "quantity": 2,
+      "unitPrice": 5000.50
+    },
+    {
+      "productName": "product",
+      "quantity": 2,
+      "unitPrice": 5000.50
+    }
+  ]
+}
+
+###
+
+GET {{OrderProcessor_HostAddress}}/api/orders/1
+Accept: application/json
+
+###
+
+POST {{OrderProcessor_HostAddress}}/api/orders/1/process
+Accept: application/json
+
+####
+POST http://localhost:1880/evaluate-order
+Content-Type: application/json
+
+{"orderId":2}

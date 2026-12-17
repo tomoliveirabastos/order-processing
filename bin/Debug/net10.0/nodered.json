@@ -1,0 +1,166 @@
+[
+    {
+        "id": "02b50410e46c3489",
+        "type": "tab",
+        "label": "Order Approval",
+        "disabled": false,
+        "info": "Receives an orderId, retrieves the order from the .NET API, validates it, and returns the approval decision."
+    },
+    {
+        "id": "622836ddd3e81109",
+        "type": "http in",
+        "z": "02b50410e46c3489",
+        "name": "POST /evaluate-order",
+        "url": "/evaluate-order",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 160,
+        "y": 460,
+        "wires": [
+            [
+                "6fef9acdb679f4ba"
+            ]
+        ]
+    },
+    {
+        "id": "6fef9acdb679f4ba",
+        "type": "json",
+        "z": "02b50410e46c3489",
+        "name": "Parse request JSON",
+        "property": "payload",
+        "action": "obj",
+        "pretty": false,
+        "x": 400,
+        "y": 320,
+        "wires": [
+            [
+                "ed29af12854f6334"
+            ]
+        ]
+    },
+    {
+        "id": "ed29af12854f6334",
+        "type": "function",
+        "z": "02b50410e46c3489",
+        "name": "Validate orderId and build .NET URL",
+        "func": "const body = msg.payload;\n\nmsg.orderId = body.orderId;\nmsg.method = \"GET\";\nmsg.url = `http://orderprocessor:8080/api/orders/${body.orderId}`;\nmsg.headers = { \"Accept\": \"application/json\" };\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 520,
+        "wires": [
+            [
+                "eb7384a52061d013"
+            ],
+            [
+                "032bd36715fca62a"
+            ]
+        ]
+    },
+    {
+        "id": "eb7384a52061d013",
+        "type": "http request",
+        "z": "02b50410e46c3489",
+        "name": "GET order from .NET API",
+        "method": "use",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 920,
+        "y": 140,
+        "wires": [
+            [
+                "dc16617ad781a1fb"
+            ]
+        ]
+    },
+    {
+        "id": "dc16617ad781a1fb",
+        "type": "function",
+        "z": "02b50410e46c3489",
+        "name": "Validate order and apply approval rules",
+        "func": "const requestedOrderId = msg.orderId;\nconst statusCode = Number(msg.statusCode || 200);\n\nif (statusCode < 200 || statusCode >= 299) {\n    msg.statusCode = statusCode;\n    msg.payload = {\n        orderId: requestedOrderId,\n        decision: \"Rejected\",\n        reason: `returned HTTP ${statusCode}`\n    };\n    return [null, null, msg];\n}\n\nconst order = msg.payload;\nconst items = order && order.items;\nconst totalAmount = Number(order && order.totalAmount);\n\nlet invalidReason = items.filter(item => !item).length > 0 ? 'invalid item' : null\n\nlet decision;\nlet reason;\n\nif (invalidReason) {\n    decision = \"Rejected\";\n    reason = invalidReason;\n} else if (totalAmount > 5000) {\n    decision = \"RequiresApproval\";\n    reason = \"Amount exceeds 5000\";\n} else {\n    decision = \"Approved\";\n    reason = \"Order meets automatic approval criteria\";\n}\n\nmsg.statusCode = 200;\nmsg.payload = {\n    orderId: requestedOrderId,\n    decision,\n    reason\n};\n\nreturn [msg, null, null];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1270,
+        "y": 80,
+        "wires": [
+            [
+                "032bd36715fca62a"
+            ],
+            [
+                "032bd36715fca62a"
+            ],
+            [
+                "032bd36715fca62a"
+            ]
+        ]
+    },
+    {
+        "id": "032bd36715fca62a",
+        "type": "http response",
+        "z": "02b50410e46c3489",
+        "name": "Return JSON response",
+        "statusCode": "",
+        "headers": {
+            "content-type": "application/json"
+        },
+        "x": 1630,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "a5ce92399554114b",
+        "type": "catch",
+        "z": "02b50410e46c3489",
+        "name": "Catch .NET HTTP errors",
+        "scope": [
+            "eb7384a52061d013"
+        ],
+        "uncaught": false,
+        "x": 1130,
+        "y": 860,
+        "wires": [
+            [
+                "e70b797bc10ade33"
+            ]
+        ]
+    },
+    {
+        "id": "e70b797bc10ade33",
+        "type": "function",
+        "z": "02b50410e46c3489",
+        "name": "Format integration error",
+        "func": "const orderId = msg.orderId || (msg.req && msg.req.body && msg.req.body.orderId) || null;\nconst errorMessage = (msg.error && msg.error.message) ? msg.error.message : \"Unable to communicate with the .NET API\";\n\nmsg.statusCode = 500;\nmsg.payload = {\n    orderId,\n    decision: \"Rejected\",\n    reason: errorMessage\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1390,
+        "y": 460,
+        "wires": [
+            [
+                "032bd36715fca62a"
+            ]
+        ]
+    }
+]
