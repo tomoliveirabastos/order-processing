@@ -36,11 +36,11 @@ Accept: application/json
 
 ###
 
-POST {{OrderProcessor_HostAddress}}/api/orders/3/process
+POST {{OrderProcessor_HostAddress}}/api/orders/1/process
 Accept: application/json
 
 ####
 POST http://localhost:1880/evaluate-order
 Content-Type: application/json
 
-{"orderId":4}
+{"orderId":1}

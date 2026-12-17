@@ -4,9 +4,6 @@ public abstract class OrderStatusHandler
 {
     public abstract OrderStatus Status { get; }
 
-    public virtual bool CanTransitionFrom(OrderStatus currentStatus) =>
-        currentStatus == OrderStatus.Pending;
-
     public static OrderStatusHandler FromDecision(string decision)
     {
         if (!Enum.TryParse<OrderStatus>(decision, ignoreCase: true, out var status))

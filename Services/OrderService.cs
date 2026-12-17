@@ -101,20 +101,10 @@ public sealed class OrderService(
         var order = await repository.FindOrderAsync(orderId, cancellationToken)
             ?? throw new OrderNotFoundException(orderId);
 
-        if (order.Status != OrderStatus.Pending)
-        {
-            throw new OrderCannotBeProcessedException(orderId, order.Status);
-        }
-
         var decision = await orderDecisionClient.EvaluateAsync(
             orderId,
             cancellationToken);
         var statusHandler = OrderStatusHandler.FromDecision(decision.ToString());
-
-        if (!statusHandler.CanTransitionFrom(order.Status))
-        {
-            throw new OrderCannotBeProcessedException(orderId, order.Status);
-        }
 
         await repository.UpdateStatusAsync(
             order,

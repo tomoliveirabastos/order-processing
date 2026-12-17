@@ -112,6 +112,32 @@ public sealed class OrderServiceTests
         Assert.Null(decisionClient.LastOrderId);
     }
 
+    [Fact]
+    public async Task ProcessCanUpdateAnOrderThatWasAlreadyProcessed()
+    {
+        var repository = new InMemoryOrderRepository();
+        var customer = await repository.CreateCustomerAsync(
+            "Ada",
+            CustomerType.Regular,
+            CancellationToken.None);
+        var order = await repository.CreateOrderAsync(
+            customer,
+            [("Book", 1, 12m)],
+            CancellationToken.None);
+        await repository.UpdateStatusAsync(
+            order,
+            OrderStatus.Rejected,
+            CancellationToken.None);
+
+        var decisionClient = new StubOrderDecisionClient(OrderStatus.Approved);
+        var service = new OrderService(repository, decisionClient);
+
+        var processed = await service.ProcessAsync(order.Id, CancellationToken.None);
+
+        Assert.Equal(OrderStatus.Approved, processed.Status);
+        Assert.Equal(order.Id, decisionClient.LastOrderId);
+    }
+
     private sealed class StubOrderDecisionClient(
         OrderStatus decision = OrderStatus.Approved) : IOrderDecisionClient
     {

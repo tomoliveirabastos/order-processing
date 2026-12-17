@@ -89,7 +89,6 @@ app.MapPost("/api/orders/{id:int}/process", async (
     .WithDescription("Requests an evaluation from Node-RED and saves the resulting decision as the order status.")
     .Produces<OrderProcessor.DTOs.OrderResponse>(StatusCodes.Status200OK)
     .ProducesProblem(StatusCodes.Status404NotFound)
-    .ProducesProblem(StatusCodes.Status409Conflict)
     .ProducesProblem(StatusCodes.Status502BadGateway);
 
 app.Run();

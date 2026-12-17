@@ -17,7 +17,6 @@ public sealed class OrderExceptionHandler(ILogger<OrderExceptionHandler> logger)
             ValidationException => (StatusCodes.Status400BadRequest, "Invalid request"),
             JsonException => (StatusCodes.Status400BadRequest, "Invalid request"),
             OrderNotFoundException => (StatusCodes.Status404NotFound, "Order not found"),
-            OrderCannotBeProcessedException => (StatusCodes.Status409Conflict, "Order cannot be processed"),
             NodeRedIntegrationException => (StatusCodes.Status502BadGateway, "Order evaluation failed"),
             OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested =>
                 (499, "Request cancelled"),
